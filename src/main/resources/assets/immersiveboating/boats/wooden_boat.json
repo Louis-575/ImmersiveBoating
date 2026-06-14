@@ -1,0 +1,23 @@
+{
+  "name": "Wooden Boat",
+  "model": "immersiveboating:models/boats/wooden_boat/wooden_boat.obj",
+  "model_scale": 1.0,
+  "model_up_axis": "y",
+  "length_m": 4.0,
+  "width_m": 2.0,
+  "height_m": 0.8,
+  "draft_m": 0.3,
+  "weight_kg": 2000,
+  "horsepower": 10,
+  "fuel_capacity_l": 180,
+  "max_speed_kph": 6.4,
+  "power_type": "diesel",
+  "passenger_seats": 2,
+  "cargo_slots": 27,
+  "cargo_capacity_kg": 6000,
+  "driver_seat": {
+    "x": 1.0,
+    "y": 0.3,
+    "z": 0.0
+  }
+}

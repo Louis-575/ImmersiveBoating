@@ -1,0 +1,13 @@
+{
+    "mod": {
+        "pkg": "cam72cam.immersiveboating",
+        "cls": "ImmersiveBoating",
+        "name": "Immersive Boating",
+        "id": "immersiveboating",
+        "version": "0.1.0",
+        "dependencies": {}
+    },
+    "umc": {
+        "version": "latest"
+    }
+}

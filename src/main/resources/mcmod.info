@@ -1,0 +1,16 @@
+[
+{
+  "modid": "immersiveboating",
+  "name": "Immersive Boating",
+  "description": "UMC-based canal boats and barges.",
+  "version": "${version}",
+  "mcversion": "${mcversion}",
+  "url": "",
+  "updateUrl": "",
+  "authorList": [],
+  "credits": "",
+  "logoFile": "",
+  "screenshots": [],
+  "dependencies": []
+}
+]

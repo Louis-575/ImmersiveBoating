@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[31,)"
+license="TODO"
+
+[[mods]]
+modId="immersiveboating"
+version="${file.jarVersion}"
+displayName="Immersive Boating"
+
+[[dependencies.immersiveboating]]
+    modId="universalmodcore"
+    mandatory=true
+    versionRange="[1.2, 1.3)"
+    ordering="BEFORE"
+    side="BOTH"

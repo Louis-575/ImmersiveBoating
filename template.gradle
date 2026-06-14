@@ -1,0 +1,44 @@
+//BUILDSCRIPT//
+
+//PLUGINS//
+apply plugin: 'maven-publish'
+
+version = '#MINECRAFT#-#LOADER#-#VERSION#'
+if (!"release".equalsIgnoreCase(System.getProperty("target"))) {
+    try {
+        version += "-" + 'git rev-parse --verify --short=7 HEAD'.execute().text.trim()
+    } catch (Exception ex) {
+        version += "-unknown"
+    }
+}
+group = "cam72cam.immersiveboating"
+String archive_base_name = "ImmersiveBoating"
+base.archivesName = archive_base_name
+
+//MINECRAFT//
+
+//DEPENDENCIES//
+
+//JAR//
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifact remapJar
+            artifactId archive_base_name
+        }
+    }
+}
+
+tasks.register('showBuildInfo') {
+    doLast {
+        String minecraftString = "#MINECRAFT#"
+        String minecraftLoader = "#LOADER#"
+        String umcVersionString = "#MINECRAFT#-#LOADER#-#UMC_VERSION#"
+        System.out.println("Build for MC #MINECRAFT# (#LOADER#)")
+        System.out.println("ImmersiveBoating-${version}.jar")
+        System.out.println("UniversalModCore-${umcVersionString}.jar")
+    }
+}
+
+publish.finalizedBy showBuildInfo
