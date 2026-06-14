@@ -5,6 +5,7 @@ import cam72cam.immersiveboating.item.ItemBoat;
 import cam72cam.immersiveboating.net.BoatMotionPacket;
 import cam72cam.immersiveboating.registry.BoatDefinition;
 import cam72cam.immersiveboating.registry.BoatDefinitionManager;
+import cam72cam.immersiveboating.util.BoatBoundingBox;
 import cam72cam.immersiveboating.util.BoatWaterUtil;
 import cam72cam.mod.entity.DamageType;
 import cam72cam.mod.entity.Entity;
@@ -390,11 +391,14 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
     private MoveResult moveWithBlockCollision(BoatDefinition definition, Vec3d position, Vec3d velocity) {
         Vec3d next = position;
         Vec3d adjusted = velocity;
+        int collisionScore = blockCollisionScore(definition, next);
 
         if (velocity.x != 0) {
             Vec3d candidate = next.add(velocity.x, 0, 0);
-            if (!collidesWithBlocks(definition, candidate)) {
+            int candidateScore = blockCollisionScore(definition, candidate);
+            if (canUseBlockCollisionCandidate(collisionScore, candidateScore)) {
                 next = candidate;
+                collisionScore = candidateScore;
             } else {
                 adjusted = new Vec3d(0, adjusted.y, adjusted.z);
             }
@@ -402,8 +406,10 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
 
         if (velocity.y != 0) {
             Vec3d candidate = next.add(0, velocity.y, 0);
-            if (!collidesWithBlocks(definition, candidate)) {
+            int candidateScore = blockCollisionScore(definition, candidate);
+            if (canUseBlockCollisionCandidate(collisionScore, candidateScore)) {
                 next = candidate;
+                collisionScore = candidateScore;
             } else {
                 adjusted = new Vec3d(adjusted.x, 0, adjusted.z);
             }
@@ -411,34 +417,50 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
 
         if (velocity.z != 0) {
             Vec3d candidate = next.add(0, 0, velocity.z);
-            if (!collidesWithBlocks(definition, candidate)) {
+            int candidateScore = blockCollisionScore(definition, candidate);
+            if (canUseBlockCollisionCandidate(collisionScore, candidateScore)) {
                 next = candidate;
+                collisionScore = candidateScore;
             } else {
                 adjusted = new Vec3d(adjusted.x, adjusted.y, 0);
             }
         }
 
+        if (collisionScore > 0) {
+            adjusted = new Vec3d(adjusted.x * 0.55, adjusted.y, adjusted.z * 0.55);
+            yawVelocityDegreesPerTick *= 0.55;
+        }
+
         return new MoveResult(next, adjusted);
     }
 
-    private boolean collidesWithBlocks(BoatDefinition definition, Vec3d position) {
-        return !getWorld().blocksInBounds(collisionAt(definition, position, getRotationYaw())).isEmpty();
+    private int blockCollisionScore(BoatDefinition definition, Vec3d position) {
+        return getWorld().blocksInBounds(blockCollisionAt(definition, position, getRotationYaw())).size();
+    }
+
+    private static boolean canUseBlockCollisionCandidate(int currentScore, int candidateScore) {
+        return candidateScore == 0 || currentScore > 0 && candidateScore <= currentScore;
     }
 
     private static IBoundingBox collisionAt(BoatDefinition definition, Vec3d position, float yaw) {
-        double halfLength = definition.lengthMeters() / 2.0;
-        double halfWidth = definition.widthMeters() / 2.0;
-        double radians = Math.toRadians(yaw);
-        double forwardX = -Math.sin(radians);
-        double forwardZ = Math.cos(radians);
-        double rightX = Math.cos(radians);
-        double rightZ = Math.sin(radians);
-        double halfX = Math.abs(forwardX) * halfLength + Math.abs(rightX) * halfWidth;
-        double halfZ = Math.abs(forwardZ) * halfLength + Math.abs(rightZ) * halfWidth;
-        return IBoundingBox.from(
-                position.add(-halfX, -0.05, -halfZ),
-                position.add(halfX, definition.heightMeters(), halfZ)
-        );
+        return new BoatBoundingBox(
+                definition.lengthMeters() / 2.0,
+                -definition.lengthMeters() / 2.0,
+                definition.widthMeters(),
+                definition.heightMeters() + 0.05,
+                yaw
+        ).offset(position.add(0, -0.05, 0));
+    }
+
+    private static IBoundingBox blockCollisionAt(BoatDefinition definition, Vec3d position, float yaw) {
+        double hullHeight = Math.max(definition.draftMeters() + 0.15, definition.heightMeters() * 0.45);
+        return new BoatBoundingBox(
+                definition.lengthMeters() * 0.49,
+                -definition.lengthMeters() * 0.49,
+                definition.widthMeters() * 0.90,
+                hullHeight,
+                yaw
+        ).offset(position.add(0, -0.04, 0));
     }
 
     @Override
