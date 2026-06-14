@@ -6,7 +6,7 @@ The first development slice contains:
 
 - JSON-defined boats.
 - OBJ model loading for boat hulls.
-- A spawn item for the default narrowboat.
+- A spawn item for each loaded boat definition.
 - A ridable boat entity that floats on water and can be steered by the driver.
 
 ## Boat assets

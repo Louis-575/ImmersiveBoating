@@ -1,6 +1,7 @@
 package cam72cam.immersiveboating.entity;
 
 import cam72cam.immersiveboating.item.BoatItems;
+import cam72cam.immersiveboating.item.ItemBoat;
 import cam72cam.immersiveboating.net.BoatMotionPacket;
 import cam72cam.immersiveboating.registry.BoatDefinition;
 import cam72cam.immersiveboating.registry.BoatDefinitionManager;
@@ -20,7 +21,7 @@ import cam72cam.mod.item.ItemStack;
 import cam72cam.mod.math.Vec3d;
 import cam72cam.mod.serialization.TagField;
 
-public class BoatEntity extends cam72cam.mod.entity.CustomEntity implements ITickable, IClickable, IRidable, ICollision, IKillable {
+public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable, IClickable, IRidable, ICollision, IKillable {
     @TagField("definition")
     @TagSync
     private String definitionId = BoatDefinitionManager.DEFAULT_BOAT;
@@ -447,7 +448,12 @@ public class BoatEntity extends cam72cam.mod.entity.CustomEntity implements ITic
         }
         Player player = source.asPlayer();
         if (player.isCrouching()) {
-            getWorld().dropItem(new ItemStack(BoatItems.NARROWBOAT, 1), getPosition());
+            BoatDefinition definition = getDefinition();
+            if (definition != null) {
+                getWorld().dropItem(ItemBoat.stackFor(definition), getPosition());
+            } else {
+                getWorld().dropItem(new ItemStack(BoatItems.BOAT, 1), getPosition());
+            }
             kill();
         }
     }

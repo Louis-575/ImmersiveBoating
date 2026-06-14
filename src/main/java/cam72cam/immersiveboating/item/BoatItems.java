@@ -5,7 +5,7 @@ import cam72cam.mod.item.ItemStack;
 
 public final class BoatItems {
     public static final CreativeTab TAB = new CreativeTab("immersiveboating", BoatItems::tabIcon);
-    public static final ItemBoat NARROWBOAT = new ItemBoat();
+    public static final ItemBoat BOAT = new ItemBoat();
 
     private BoatItems() {
     }
@@ -15,6 +15,7 @@ public final class BoatItems {
     }
 
     private static ItemStack tabIcon() {
-        return new ItemStack(NARROWBOAT, 1);
+        cam72cam.immersiveboating.registry.BoatDefinition definition = cam72cam.immersiveboating.registry.BoatDefinitionManager.getDefault();
+        return definition == null ? new ItemStack(BOAT, 1) : ItemBoat.stackFor(definition);
     }
 }

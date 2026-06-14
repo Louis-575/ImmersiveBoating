@@ -30,7 +30,7 @@ public class BoatDefinition {
     public BoatDefinition(String id, JsonObject json) {
         this.id = id;
         this.name = getString(json, "name", id);
-        this.model = new Identifier(getString(json, "model", ImmersiveBoating.MODID + ":models/boats/narrowboat/narrowboat.obj"));
+        this.model = new Identifier(getString(json, "model", ImmersiveBoating.MODID + ":models/boats/wooden_boat/wooden_boat.obj"));
         this.modelScale = getDouble(json, "model_scale", 1);
         this.modelUpAxis = getString(json, "model_up_axis", "z");
         this.lengthMeters = getDouble(json, "length_m", 14.3);

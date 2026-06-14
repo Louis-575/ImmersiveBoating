@@ -14,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class BoatDefinitionManager {
-    public static final String DEFAULT_BOAT = "narrowboat";
+    public static final String DEFAULT_BOAT = "wooden_boat";
     private static final Map<String, BoatDefinition> DEFINITIONS = new LinkedHashMap<>();
 
     private BoatDefinitionManager() {

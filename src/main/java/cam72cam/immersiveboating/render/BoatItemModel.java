@@ -1,8 +1,8 @@
 package cam72cam.immersiveboating.render;
 
 import cam72cam.immersiveboating.ImmersiveBoating;
+import cam72cam.immersiveboating.item.ItemBoat;
 import cam72cam.immersiveboating.registry.BoatDefinition;
-import cam72cam.immersiveboating.registry.BoatDefinitionManager;
 import cam72cam.mod.item.ItemStack;
 import cam72cam.mod.model.obj.OBJModel;
 import cam72cam.mod.render.ItemRender;
@@ -20,19 +20,19 @@ public class BoatItemModel implements ItemRender.ISpriteItemModel {
 
     @Override
     public StandardModel getModel(World world, ItemStack stack) {
-        return new StandardModel().addCustom((state, partialTicks) -> renderDefaultBoat(state, false));
+        return new StandardModel().addCustom((state, partialTicks) -> renderBoat(stack, state, false));
     }
 
     @Override
     public Identifier getSpriteKey(ItemStack stack) {
-        BoatDefinition definition = BoatDefinitionManager.getDefault();
+        BoatDefinition definition = ItemBoat.definitionFor(stack);
         String id = definition == null ? "missing" : definition.id();
-        return new Identifier(ImmersiveBoating.MODID, "items/" + id + "_preview_v2");
+        return new Identifier(ImmersiveBoating.MODID, "items/" + id + "_preview_v3");
     }
 
     @Override
     public StandardModel getSpriteModel(ItemStack stack) {
-        return new StandardModel().addCustom((state, partialTicks) -> renderDefaultBoat(state, true));
+        return new StandardModel().addCustom((state, partialTicks) -> renderBoat(stack, state, true));
     }
 
     public static void clearCache() {
@@ -42,8 +42,8 @@ public class BoatItemModel implements ItemRender.ISpriteItemModel {
         MODELS.clear();
     }
 
-    private static void renderDefaultBoat(RenderState state, boolean sprite) {
-        BoatDefinition definition = BoatDefinitionManager.getDefault();
+    private static void renderBoat(ItemStack stack, RenderState state, boolean sprite) {
+        BoatDefinition definition = ItemBoat.definitionFor(stack);
         if (definition == null) {
             return;
         }

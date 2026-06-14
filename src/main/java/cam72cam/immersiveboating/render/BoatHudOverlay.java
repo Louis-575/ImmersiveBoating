@@ -1,6 +1,6 @@
 package cam72cam.immersiveboating.render;
 
-import cam72cam.immersiveboating.entity.BoatEntity;
+import cam72cam.immersiveboating.entity.Boat;
 import cam72cam.mod.MinecraftClient;
 import cam72cam.mod.entity.Entity;
 import cam72cam.mod.event.ClientEvents;
@@ -21,11 +21,11 @@ public final class BoatHudOverlay {
         }
 
         Entity riding = MinecraftClient.getPlayer().getRiding();
-        if (!(riding instanceof BoatEntity)) {
+        if (!(riding instanceof Boat)) {
             return;
         }
 
-        BoatEntity boat = (BoatEntity) riding;
+        Boat boat = (Boat) riding;
         int x = 8;
         int y = GUIHelpers.getScreenHeight() - 58;
         GUIHelpers.drawRect(x - 4, y - 4, 132, 40, 0x99000000);

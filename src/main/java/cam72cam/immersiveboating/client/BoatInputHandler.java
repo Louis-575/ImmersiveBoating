@@ -1,6 +1,6 @@
 package cam72cam.immersiveboating.client;
 
-import cam72cam.immersiveboating.entity.BoatEntity;
+import cam72cam.immersiveboating.entity.Boat;
 import cam72cam.immersiveboating.net.BoatControlPacket;
 import cam72cam.mod.MinecraftClient;
 import cam72cam.mod.entity.Entity;
@@ -21,14 +21,14 @@ public final class BoatInputHandler {
         }
 
         Entity riding = MinecraftClient.getPlayer().getRiding();
-        if (!(riding instanceof BoatEntity)) {
+        if (!(riding instanceof Boat)) {
             return;
         }
 
         Minecraft minecraft = Minecraft.getMinecraft();
         double throttleInput = axis(minecraft.gameSettings.keyBindForward.isKeyDown(), minecraft.gameSettings.keyBindBack.isKeyDown());
         double rudderInput = axis(minecraft.gameSettings.keyBindRight.isKeyDown(), minecraft.gameSettings.keyBindLeft.isKeyDown());
-        new BoatControlPacket((BoatEntity) riding, throttleInput, rudderInput).sendToServer();
+        new BoatControlPacket((Boat) riding, throttleInput, rudderInput).sendToServer();
     }
 
     private static double axis(boolean positive, boolean negative) {

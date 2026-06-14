@@ -1,12 +1,12 @@
 package cam72cam.immersiveboating.net;
 
-import cam72cam.immersiveboating.entity.BoatEntity;
+import cam72cam.immersiveboating.entity.Boat;
 import cam72cam.mod.net.Packet;
 import cam72cam.mod.serialization.TagField;
 
 public class BoatControlPacket extends Packet {
     @TagField
-    private BoatEntity boat;
+    private Boat boat;
 
     @TagField
     private double throttleInput;
@@ -17,7 +17,7 @@ public class BoatControlPacket extends Packet {
     public BoatControlPacket() {
     }
 
-    public BoatControlPacket(BoatEntity boat, double throttleInput, double rudderInput) {
+    public BoatControlPacket(Boat boat, double throttleInput, double rudderInput) {
         this.boat = boat;
         this.throttleInput = throttleInput;
         this.rudderInput = rudderInput;

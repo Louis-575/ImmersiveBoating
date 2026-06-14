@@ -1,13 +1,13 @@
 package cam72cam.immersiveboating.net;
 
-import cam72cam.immersiveboating.entity.BoatEntity;
+import cam72cam.immersiveboating.entity.Boat;
 import cam72cam.mod.math.Vec3d;
 import cam72cam.mod.net.Packet;
 import cam72cam.mod.serialization.TagField;
 
 public class BoatMotionPacket extends Packet {
     @TagField
-    private BoatEntity boat;
+    private Boat boat;
 
     @TagField
     private Vec3d position;
@@ -30,7 +30,7 @@ public class BoatMotionPacket extends Packet {
     public BoatMotionPacket() {
     }
 
-    public BoatMotionPacket(BoatEntity boat) {
+    public BoatMotionPacket(Boat boat) {
         this.boat = boat;
         this.position = boat.getPosition();
         this.velocity = boat.getBoatVelocity();

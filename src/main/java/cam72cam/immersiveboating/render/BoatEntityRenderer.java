@@ -1,7 +1,7 @@
 package cam72cam.immersiveboating.render;
 
 import cam72cam.immersiveboating.ImmersiveBoating;
-import cam72cam.immersiveboating.entity.BoatEntity;
+import cam72cam.immersiveboating.entity.Boat;
 import cam72cam.immersiveboating.registry.BoatDefinition;
 import cam72cam.mod.model.obj.OBJModel;
 import cam72cam.mod.render.IEntityRender;
@@ -11,11 +11,11 @@ import cam72cam.mod.render.opengl.RenderState;
 import java.util.HashMap;
 import java.util.Map;
 
-public class BoatEntityRenderer implements IEntityRender<BoatEntity> {
+public class BoatEntityRenderer implements IEntityRender<Boat> {
     private static final Map<String, OBJModel> MODELS = new HashMap<>();
 
     @Override
-    public void render(BoatEntity entity, RenderState state, float partialTicks) {
+    public void render(Boat entity, RenderState state, float partialTicks) {
         BoatDefinition definition = entity.getDefinition();
         if (definition == null) {
             return;
@@ -37,7 +37,7 @@ public class BoatEntityRenderer implements IEntityRender<BoatEntity> {
     }
 
     @Override
-    public void postRender(BoatEntity entity, RenderState state, float partialTicks) {
+    public void postRender(Boat entity, RenderState state, float partialTicks) {
     }
 
     public static void clearCache() {
