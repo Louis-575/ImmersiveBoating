@@ -24,6 +24,8 @@ public class BoatDefinition {
     private final int fuelCapacityLitres;
     private final String powerType;
     private final Vec3d driverSeatOffset;
+    private final Vec3d rudderOffset;
+    private final double rudderAreaSqMeters;
 
     public BoatDefinition(String id, JsonObject json) {
         this.id = id;
@@ -44,6 +46,8 @@ public class BoatDefinition {
         this.fuelCapacityLitres = getInt(json, "fuel_capacity_l", 180);
         this.powerType = getString(json, "power_type", "diesel");
         this.driverSeatOffset = modelToMountOffset(readVec(json, "driver_seat", new Vec3d(4.6, 0.65, 0)));
+        this.rudderOffset = modelToMountOffset(readVec(json, "rudder_position", new Vec3d(lengthMeters / 2.0, draftMeters * 0.5, 0)));
+        this.rudderAreaSqMeters = getDouble(json, "rudder_area_m2", Math.max(0.15, widthMeters * draftMeters * 0.25));
     }
 
     public String id() {
@@ -124,6 +128,14 @@ public class BoatDefinition {
 
     public String powerType() {
         return powerType;
+    }
+
+    public Vec3d rudderOffset() {
+        return rudderOffset;
+    }
+
+    public double rudderAreaSqMeters() {
+        return rudderAreaSqMeters;
     }
 
     public Vec3d seatForIndex(int index) {

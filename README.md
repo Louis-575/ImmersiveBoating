@@ -48,4 +48,23 @@ For example, a stern driver position 1 m behind the model centre and 1 m above t
 }
 ```
 
+The first-pass boat controls use persistent throttle and rudder settings:
+
+- W increases throttle toward +100%.
+- S decreases throttle toward -100%, giving reverse thrust.
+- A/D change the rudder angle between -90 and +90 degrees.
+
+The HUD shows throttle, rudder angle, and speed while riding a boat.
+
+Rudder physics can be tuned per boat:
+
+```json
+"rudder_position": {
+  "x": 1.9,
+  "y": 0.25,
+  "z": 0.0
+},
+"rudder_area_m2": 0.2
+```
+
 Run `java -jar UMCSetup.jar 1.12.2-forge` to regenerate the local build target, or swap the target for another UMC-supported Minecraft loader/version.

@@ -18,20 +18,32 @@ public class BoatMotionPacket extends Packet {
     @TagField
     private float yaw;
 
+    @TagField
+    private double throttle;
+
+    @TagField
+    private double rudderAngleDegrees;
+
+    @TagField
+    private double yawVelocityDegreesPerTick;
+
     public BoatMotionPacket() {
     }
 
     public BoatMotionPacket(BoatEntity boat) {
         this.boat = boat;
         this.position = boat.getPosition();
-        this.velocity = boat.getVelocity();
+        this.velocity = boat.getBoatVelocity();
         this.yaw = boat.getRotationYaw();
+        this.throttle = boat.getThrottle();
+        this.rudderAngleDegrees = boat.getRudderAngleDegrees();
+        this.yawVelocityDegreesPerTick = boat.getYawVelocityDegreesPerTick();
     }
 
     @Override
     public void handle() {
         if (boat != null && position != null && velocity != null) {
-            boat.applyRemoteMotion(position, velocity, yaw);
+            boat.applyRemoteMotion(position, velocity, yaw, throttle, rudderAngleDegrees, yawVelocityDegreesPerTick);
         }
     }
 }

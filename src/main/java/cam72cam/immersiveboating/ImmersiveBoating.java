@@ -1,10 +1,13 @@
 package cam72cam.immersiveboating;
 
+import cam72cam.immersiveboating.client.BoatInputHandler;
 import cam72cam.immersiveboating.entity.BoatEntity;
 import cam72cam.immersiveboating.item.BoatItems;
+import cam72cam.immersiveboating.net.BoatControlPacket;
 import cam72cam.immersiveboating.net.BoatMotionPacket;
 import cam72cam.immersiveboating.registry.BoatDefinitionManager;
 import cam72cam.immersiveboating.render.BoatEntityRenderer;
+import cam72cam.immersiveboating.render.BoatHudOverlay;
 import cam72cam.mod.ModCore;
 import cam72cam.mod.ModEvent;
 import cam72cam.mod.entity.EntityRegistry;
@@ -43,6 +46,7 @@ public class ImmersiveBoating extends ModCore.Mod {
             case CONSTRUCT:
                 EntityRegistry.register(this, BoatEntity::new, ENTITY_SYNC_DISTANCE);
                 Packet.register(BoatMotionPacket::new, PacketDirection.ServerToClient);
+                Packet.register(BoatControlPacket::new, PacketDirection.ClientToServer);
                 BoatItems.register();
                 break;
             case INITIALIZE:
@@ -58,6 +62,8 @@ public class ImmersiveBoating extends ModCore.Mod {
         switch (event) {
             case CONSTRUCT:
                 EntityRenderer.register(BoatEntity.class, new BoatEntityRenderer());
+                BoatInputHandler.register();
+                BoatHudOverlay.register();
                 ItemRender.register(BoatItems.NARROWBOAT, new Identifier(MODID, "items/narrowboat"));
                 break;
             case RELOAD:

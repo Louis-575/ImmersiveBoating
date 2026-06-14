@@ -29,8 +29,40 @@ public class BoatEntity extends cam72cam.mod.entity.CustomEntity implements ITic
     @TagSync
     private double lastWaterSurface = Double.NaN;
 
+    @TagField("throttle")
+    @TagSync
+    private double throttle;
+
+    @TagField("rudder")
+    @TagSync
+    private double rudderAngleDegrees;
+
+    @TagField("yawVelocity")
+    @TagSync
+    private double yawVelocityDegreesPerTick;
+
+    @TagField("velocityX")
+    @TagSync
+    private double boatVelocityX;
+
+    @TagField("velocityY")
+    @TagSync
+    private double boatVelocityY;
+
+    @TagField("velocityZ")
+    @TagSync
+    private double boatVelocityZ;
+
+    private double throttleInput;
+    private double rudderInput;
+
     @Override
     public boolean allowsDefaultMovement() {
+        return false;
+    }
+
+    @Override
+    public boolean canBePushed() {
         return false;
     }
 
@@ -51,17 +83,22 @@ public class BoatEntity extends cam72cam.mod.entity.CustomEntity implements ITic
             return;
         }
 
+        if (getWorld().isClient) {
+            setVelocity(getBoatVelocity());
+            return;
+        }
+
         Vec3d position = getPosition();
-        Vec3d velocity = getVelocity();
+        Vec3d velocity = getBoatVelocity();
         boolean hasWater = BoatWaterUtil.hasWaterSupport(getWorld(), definition, position, getRotationYaw());
         Double waterSurface = BoatWaterUtil.findWaterSurface(getWorld(), position);
         if (waterSurface != null) {
             lastWaterSurface = waterSurface;
         }
 
-        if (getWorld().isServer) {
-            velocity = applyDriverInput(definition, velocity);
-        }
+        updateDriverControls();
+
+        velocity = applyBoatForces(definition, velocity, hasWater);
 
         if (hasWater && !Double.isNaN(lastWaterSurface)) {
             double targetY = lastWaterSurface - definition.draftMeters();
@@ -71,9 +108,10 @@ public class BoatEntity extends cam72cam.mod.entity.CustomEntity implements ITic
             velocity = new Vec3d(velocity.x * 0.8, velocity.y - 0.04, velocity.z * 0.8);
         }
 
-        velocity = limitHorizontalSpeed(velocity, definition.maxSpeedBlocksPerTick());
+        setRotationYaw((float) normalizeYaw(getRotationYaw() + yawVelocityDegreesPerTick));
+        velocity = limitHorizontalSpeed(velocity, definition.maxSpeedBlocksPerTick() * 1.2);
         MoveResult move = moveWithBlockCollision(definition, position, velocity);
-        setVelocity(move.velocity);
+        setBoatVelocity(move.velocity);
         setPosition(move.position);
 
         if (getWorld().isServer) {
@@ -81,37 +119,159 @@ public class BoatEntity extends cam72cam.mod.entity.CustomEntity implements ITic
         }
     }
 
-    public void applyRemoteMotion(Vec3d position, Vec3d velocity, float yaw) {
+    public void applyRemoteMotion(Vec3d position, Vec3d velocity, float yaw, double throttle, double rudderAngleDegrees, double yawVelocityDegreesPerTick) {
         if (getWorld().isClient) {
+            this.throttle = throttle;
+            this.rudderAngleDegrees = rudderAngleDegrees;
+            this.yawVelocityDegreesPerTick = yawVelocityDegreesPerTick;
             setPosition(position);
-            setVelocity(velocity);
+            setBoatVelocity(velocity);
             setRotationYaw(yaw);
         }
     }
 
-    private Vec3d applyDriverInput(BoatDefinition definition, Vec3d velocity) {
+    public Vec3d getBoatVelocity() {
+        return new Vec3d(boatVelocityX, boatVelocityY, boatVelocityZ);
+    }
+
+    public double getThrottle() {
+        return throttle;
+    }
+
+    public double getRudderAngleDegrees() {
+        return rudderAngleDegrees;
+    }
+
+    public double getYawVelocityDegreesPerTick() {
+        return yawVelocityDegreesPerTick;
+    }
+
+    public double getSpeedKph() {
+        Vec3d velocity = getBoatVelocity();
+        double horizontalSpeed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+        return horizontalSpeed * 20.0 * 3.6;
+    }
+
+    public void setDriverInput(Player player, double throttleInput, double rudderInput) {
+        if (getWorld().isClient || !isDriver(player)) {
+            return;
+        }
+        this.throttleInput = clamp(throttleInput, -1, 1);
+        this.rudderInput = clamp(rudderInput, -1, 1);
+    }
+
+    private void updateDriverControls() {
         Player driver = getDriver();
         if (driver == null) {
-            return velocity;
+            throttle = approach(throttle, 0, 0.01);
+            throttleInput = 0;
+            rudderInput = 0;
+            return;
         }
 
-        Vec3d input = driver.getMovementInput();
-        double forwardInput = clamp(input.z / 0.2, -1, 1);
-        double turnInput = clamp(input.x / 0.2, -1, 1);
-        double horizontalSpeed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
-        double speedFactor = definition.maxSpeedBlocksPerTick() <= 0 ? 0 : horizontalSpeed / definition.maxSpeedBlocksPerTick();
-
-        if (Math.abs(turnInput) > 0.01) {
-            double turn = definition.turnDegreesPerTick() * clamp(0.25 + speedFactor, 0.25, 1.0);
-            setRotationYaw((float) (getRotationYaw() - turnInput * turn));
+        double throttleChange = deadzone(throttleInput, 0.05);
+        double rudderChange = deadzone(rudderInput, 0.05);
+        if (throttleChange != 0) {
+            throttle = clamp(throttle + throttleChange * 0.025, -1, 1);
         }
 
-        if (Math.abs(forwardInput) > 0.01) {
-            Vec3d forward = forwardVector(getRotationYaw());
-            velocity = velocity.add(forward.scale(forwardInput * definition.accelerationBlocksPerTick()));
+        if (rudderChange != 0) {
+            rudderAngleDegrees = clamp(rudderAngleDegrees + rudderChange * 3.0, -90, 90);
+        }
+    }
+
+    private Vec3d applyBoatForces(BoatDefinition definition, Vec3d velocity, boolean hasWater) {
+        if (!hasWater) {
+            yawVelocityDegreesPerTick *= 0.75;
+            return new Vec3d(velocity.x * 0.78, velocity.y, velocity.z * 0.78);
         }
 
-        return velocity;
+        Vec3d forward = forwardVector(getRotationYaw());
+        Vec3d right = rightVector(getRotationYaw());
+        double thrust = throttle * definition.accelerationBlocksPerTick();
+        if (thrust < 0) {
+            thrust *= 0.65;
+        }
+        velocity = velocity.add(forward.scale(thrust));
+
+        double forwardSpeed = dotHorizontal(velocity, forward);
+        double lateralSpeed = dotHorizontal(velocity, right);
+
+        applyRudderTorque(definition, forwardSpeed);
+
+        double slenderness = definition.lengthMeters() / Math.max(0.25, definition.widthMeters());
+        double draftRatio = definition.draftMeters() / Math.max(0.25, definition.widthMeters());
+        double longitudinalDrag = clamp(0.004 + draftRatio / Math.max(1.0, slenderness) * 0.035, 0.004, 0.025);
+        double lateralDrag = clamp(0.10 + slenderness * definition.draftMeters() * 0.018, 0.10, 0.42);
+
+        forwardSpeed = dampComponent(forwardSpeed, longitudinalDrag, 0.030);
+        lateralSpeed = dampComponent(lateralSpeed, lateralDrag, 0.090);
+
+        Vec3d horizontal = forward.scale(forwardSpeed).add(right.scale(lateralSpeed));
+        yawVelocityDegreesPerTick *= clamp(0.96 - lateralDrag * 0.25, 0.82, 0.94);
+        return new Vec3d(horizontal.x, velocity.y, horizontal.z);
+    }
+
+    private void applyRudderTorque(BoatDefinition definition, double forwardSpeed) {
+        double maxSpeed = Math.max(0.02, definition.maxSpeedBlocksPerTick());
+        double effectiveFlow = forwardSpeed;
+        double flowSign = Math.signum(effectiveFlow);
+        if (Math.abs(effectiveFlow) < maxSpeed * 0.08 || Math.abs(rudderAngleDegrees) < 0.1) {
+            return;
+        }
+
+        double normalizedFlow = clamp(Math.abs(effectiveFlow) / maxSpeed, 0, 2.0);
+        double armFactor = clamp(Math.abs(definition.rudderOffset().z) / Math.max(1.0, definition.lengthMeters() / 2.0), 0.2, 1.5);
+        double areaFactor = clamp(definition.rudderAreaSqMeters() / Math.max(0.05, definition.widthMeters() * definition.draftMeters()), 0.05, 2.5);
+        double rudder = Math.sin(Math.toRadians(rudderAngleDegrees));
+        double yawAcceleration = rudder * flowSign * normalizedFlow * normalizedFlow * armFactor * areaFactor * 0.35;
+        double maxYawRate = clamp(definition.turnDegreesPerTick() * 1.4, 0.7, 4.5);
+        yawVelocityDegreesPerTick = clamp(yawVelocityDegreesPerTick + yawAcceleration, -maxYawRate, maxYawRate);
+    }
+
+    private void setBoatVelocity(Vec3d velocity) {
+        boatVelocityX = velocity.x;
+        boatVelocityY = velocity.y;
+        boatVelocityZ = velocity.z;
+        setVelocity(velocity);
+    }
+
+    private static double dampComponent(double value, double linearDrag, double quadraticDrag) {
+        double factor = Math.max(0, 1.0 - linearDrag - Math.abs(value) * quadraticDrag);
+        return value * factor;
+    }
+
+    private static Vec3d rightVector(float yaw) {
+        double radians = Math.toRadians(yaw);
+        return new Vec3d(Math.cos(radians), 0, Math.sin(radians));
+    }
+
+    private static double dotHorizontal(Vec3d a, Vec3d b) {
+        return a.x * b.x + a.z * b.z;
+    }
+
+    private static double deadzone(double value, double zone) {
+        return Math.abs(value) < zone ? 0 : value;
+    }
+
+    private static double approach(double value, double target, double step) {
+        if (value < target) {
+            return Math.min(target, value + step);
+        }
+        if (value > target) {
+            return Math.max(target, value - step);
+        }
+        return value;
+    }
+
+    private static double normalizeYaw(double yaw) {
+        while (yaw < -180) {
+            yaw += 360;
+        }
+        while (yaw >= 180) {
+            yaw -= 360;
+        }
+        return yaw;
     }
 
     private Player getDriver() {
@@ -121,6 +281,11 @@ public class BoatEntity extends cam72cam.mod.entity.CustomEntity implements ITic
             }
         }
         return null;
+    }
+
+    private boolean isDriver(Player player) {
+        Player driver = getDriver();
+        return player != null && driver != null && player.getUUID().equals(driver.getUUID());
     }
 
     private static Vec3d forwardVector(float yaw) {
