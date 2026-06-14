@@ -8,6 +8,7 @@ import cam72cam.immersiveboating.net.BoatMotionPacket;
 import cam72cam.immersiveboating.registry.BoatDefinitionManager;
 import cam72cam.immersiveboating.render.BoatEntityRenderer;
 import cam72cam.immersiveboating.render.BoatHudOverlay;
+import cam72cam.immersiveboating.render.BoatItemModel;
 import cam72cam.mod.ModCore;
 import cam72cam.mod.ModEvent;
 import cam72cam.mod.entity.EntityRegistry;
@@ -15,7 +16,6 @@ import cam72cam.mod.net.Packet;
 import cam72cam.mod.net.PacketDirection;
 import cam72cam.mod.render.EntityRenderer;
 import cam72cam.mod.render.ItemRender;
-import cam72cam.mod.resource.Identifier;
 
 public class ImmersiveBoating extends ModCore.Mod {
     public static final String MODID = "immersiveboating";
@@ -64,10 +64,11 @@ public class ImmersiveBoating extends ModCore.Mod {
                 EntityRenderer.register(BoatEntity.class, new BoatEntityRenderer());
                 BoatInputHandler.register();
                 BoatHudOverlay.register();
-                ItemRender.register(BoatItems.NARROWBOAT, new Identifier(MODID, "items/narrowboat"));
+                ItemRender.register(BoatItems.NARROWBOAT, new BoatItemModel());
                 break;
             case RELOAD:
                 BoatEntityRenderer.clearCache();
+                BoatItemModel.clearCache();
                 BoatDefinitionManager.reload();
                 break;
             default:
