@@ -55,6 +55,8 @@ public class BoatEntity extends cam72cam.mod.entity.CustomEntity implements ITic
 
     private double throttleInput;
     private double rudderInput;
+    private Vec3d remoteTargetPosition;
+    private Float remoteTargetYaw;
 
     @Override
     public boolean allowsDefaultMovement() {
@@ -84,7 +86,7 @@ public class BoatEntity extends cam72cam.mod.entity.CustomEntity implements ITic
         }
 
         if (getWorld().isClient) {
-            setVelocity(getBoatVelocity());
+            updateClientMotion();
             return;
         }
 
@@ -124,9 +126,9 @@ public class BoatEntity extends cam72cam.mod.entity.CustomEntity implements ITic
             this.throttle = throttle;
             this.rudderAngleDegrees = rudderAngleDegrees;
             this.yawVelocityDegreesPerTick = yawVelocityDegreesPerTick;
-            setPosition(position);
             setBoatVelocity(velocity);
-            setRotationYaw(yaw);
+            this.remoteTargetPosition = position;
+            this.remoteTargetYaw = yaw;
         }
     }
 
@@ -234,6 +236,30 @@ public class BoatEntity extends cam72cam.mod.entity.CustomEntity implements ITic
         boatVelocityY = velocity.y;
         boatVelocityZ = velocity.z;
         setVelocity(velocity);
+    }
+
+    private void updateClientMotion() {
+        Vec3d velocity = getBoatVelocity();
+        Vec3d position = getPosition();
+        Vec3d next = position.add(velocity);
+
+        if (remoteTargetPosition != null) {
+            Vec3d correction = remoteTargetPosition.subtract(position);
+            double correctionDistance = correction.length();
+            if (correctionDistance > 3.0) {
+                next = remoteTargetPosition;
+            } else {
+                next = next.add(correction.scale(0.35));
+            }
+        }
+
+        if (remoteTargetYaw != null) {
+            double yawError = normalizeYaw(remoteTargetYaw - getRotationYaw());
+            setRotationYaw((float) normalizeYaw(getRotationYaw() + yawError * 0.45));
+        }
+
+        setVelocity(velocity);
+        setPosition(next);
     }
 
     private static double dampComponent(double value, double linearDrag, double quadraticDrag) {
