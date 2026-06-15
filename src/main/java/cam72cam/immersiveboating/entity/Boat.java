@@ -217,14 +217,14 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
     }
 
     private void applyRudderTorque(BoatDefinition definition, double forwardSpeed) {
-        double maxSpeed = Math.max(0.02, definition.maxSpeedBlocksPerTick());
         double effectiveFlow = forwardSpeed;
         double flowSign = Math.signum(effectiveFlow);
-        if (Math.abs(effectiveFlow) < maxSpeed * 0.08 || Math.abs(rudderAngleDegrees) < 0.1) {
+        if (Math.abs(effectiveFlow) < 0.003 || Math.abs(rudderAngleDegrees) < 0.1) {
             return;
         }
 
-        double normalizedFlow = clamp(Math.abs(effectiveFlow) / maxSpeed, 0, 2.0);
+        double referenceFlow = 8.0 / 3.6 / 20.0;
+        double normalizedFlow = clamp(Math.abs(effectiveFlow) / referenceFlow, 0, 2.0);
         double armFactor = clamp(Math.abs(definition.rudderOffset().z) / Math.max(1.0, definition.lengthMeters() / 2.0), 0.2, 1.5);
         double areaFactor = clamp(definition.rudderAreaSqMeters() / Math.max(0.05, definition.widthMeters() * definition.draftMeters()), 0.05, 2.5);
         double rudder = Math.sin(Math.toRadians(rudderAngleDegrees));

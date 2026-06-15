@@ -1,6 +1,7 @@
 {
   "boats": [
     "wooden_boat",
+    "wooden_speedboat",
     "long_wooden_boat"
   ]
 }
