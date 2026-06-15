@@ -100,10 +100,10 @@ public class BoatDefinition {
 
     public double accelerationBlocksPerTick() {
         if (horsepower <= 0) {
-            return 0.0012;
+            return 0.0006;
         }
-        double acceleration = horsepower / Math.max(1000, weightKg) * 1.2;
-        return clamp(acceleration, 0.001, 0.008);
+        double acceleration = horsepower / Math.max(1000, weightKg) * 0.35;
+        return clamp(acceleration, 0.0006, 0.020);
     }
 
     public double turnDegreesPerTick() {

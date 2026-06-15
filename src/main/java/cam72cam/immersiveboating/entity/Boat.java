@@ -107,7 +107,7 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
         if (hasWater && !Double.isNaN(lastWaterSurface)) {
             double targetY = lastWaterSurface - definition.draftMeters();
             double buoyancy = clamp((targetY - position.y) * 0.08, -0.04, 0.04);
-            velocity = new Vec3d(velocity.x * 0.92, (velocity.y + buoyancy) * 0.65, velocity.z * 0.92);
+            velocity = new Vec3d(velocity.x, (velocity.y + buoyancy) * 0.65, velocity.z);
         } else {
             velocity = new Vec3d(velocity.x * 0.8, velocity.y - 0.04, velocity.z * 0.8);
         }
