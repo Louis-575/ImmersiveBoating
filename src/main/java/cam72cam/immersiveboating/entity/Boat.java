@@ -22,6 +22,8 @@ import cam72cam.mod.item.ItemStack;
 import cam72cam.mod.math.Vec3d;
 import cam72cam.mod.serialization.TagField;
 
+import java.util.List;
+
 public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable, IClickable, IRidable, ICollision, IKillable {
     @TagField("definition")
     @TagSync
@@ -114,7 +116,7 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
 
         setRotationYaw((float) normalizeYaw(getRotationYaw() + yawVelocityDegreesPerTick));
         velocity = limitHorizontalSpeed(velocity, definition.maxSpeedBlocksPerTick() * 1.2);
-        MoveResult move = moveWithBlockCollision(definition, position, velocity);
+        MoveResult move = moveWithCollision(definition, position, velocity);
         setBoatVelocity(move.velocity);
         setPosition(move.position);
 
@@ -388,15 +390,15 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
         return collisionAt(definition, getPosition(), getRotationYaw());
     }
 
-    private MoveResult moveWithBlockCollision(BoatDefinition definition, Vec3d position, Vec3d velocity) {
+    private MoveResult moveWithCollision(BoatDefinition definition, Vec3d position, Vec3d velocity) {
         Vec3d next = position;
         Vec3d adjusted = velocity;
-        int collisionScore = blockCollisionScore(definition, next);
+        int collisionScore = collisionScore(definition, next);
 
         if (velocity.x != 0) {
             Vec3d candidate = next.add(velocity.x, 0, 0);
-            int candidateScore = blockCollisionScore(definition, candidate);
-            if (canUseBlockCollisionCandidate(collisionScore, candidateScore)) {
+            int candidateScore = collisionScore(definition, candidate);
+            if (canUseCollisionCandidate(collisionScore, candidateScore)) {
                 next = candidate;
                 collisionScore = candidateScore;
             } else {
@@ -406,8 +408,8 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
 
         if (velocity.y != 0) {
             Vec3d candidate = next.add(0, velocity.y, 0);
-            int candidateScore = blockCollisionScore(definition, candidate);
-            if (canUseBlockCollisionCandidate(collisionScore, candidateScore)) {
+            int candidateScore = collisionScore(definition, candidate);
+            if (canUseCollisionCandidate(collisionScore, candidateScore)) {
                 next = candidate;
                 collisionScore = candidateScore;
             } else {
@@ -417,8 +419,8 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
 
         if (velocity.z != 0) {
             Vec3d candidate = next.add(0, 0, velocity.z);
-            int candidateScore = blockCollisionScore(definition, candidate);
-            if (canUseBlockCollisionCandidate(collisionScore, candidateScore)) {
+            int candidateScore = collisionScore(definition, candidate);
+            if (canUseCollisionCandidate(collisionScore, candidateScore)) {
                 next = candidate;
                 collisionScore = candidateScore;
             } else {
@@ -434,15 +436,38 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
         return new MoveResult(next, adjusted);
     }
 
+    private int collisionScore(BoatDefinition definition, Vec3d position) {
+        return blockCollisionScore(definition, position) + boatCollisionScore(definition, position);
+    }
+
     private int blockCollisionScore(BoatDefinition definition, Vec3d position) {
         return getWorld().blocksInBounds(blockCollisionAt(definition, position, getRotationYaw())).size();
     }
 
-    private static boolean canUseBlockCollisionCandidate(int currentScore, int candidateScore) {
+    private int boatCollisionScore(BoatDefinition definition, Vec3d position) {
+        BoatBoundingBox collision = collisionAt(definition, position, getRotationYaw());
+        List<Boat> boats = getWorld().getEntities((Boat boat) ->
+                        collidesWithBoat(collision, boat),
+                Boat.class
+        );
+        return boats.size();
+    }
+
+    private boolean collidesWithBoat(BoatBoundingBox collision, Boat boat) {
+        if (boat == null || boat.getUUID().equals(getUUID())) {
+            return false;
+        }
+
+        BoatDefinition otherDefinition = boat.getDefinition();
+        return otherDefinition != null
+                && collision.intersects(collisionAt(otherDefinition, boat.getPosition(), boat.getRotationYaw()));
+    }
+
+    private static boolean canUseCollisionCandidate(int currentScore, int candidateScore) {
         return candidateScore == 0 || currentScore > 0 && candidateScore <= currentScore;
     }
 
-    private static IBoundingBox collisionAt(BoatDefinition definition, Vec3d position, float yaw) {
+    private static BoatBoundingBox collisionAt(BoatDefinition definition, Vec3d position, float yaw) {
         return new BoatBoundingBox(
                 definition.lengthMeters() / 2.0,
                 -definition.lengthMeters() / 2.0,

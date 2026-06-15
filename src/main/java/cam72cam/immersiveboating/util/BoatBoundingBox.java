@@ -146,8 +146,33 @@ public class BoatBoundingBox implements IBoundingBox {
     }
 
     @Override
-    public IBoundingBox offset(Vec3d val) {
+    public BoatBoundingBox offset(Vec3d val) {
         return new BoatBoundingBox(front, rear, width, height, yaw, centerX + val.x, centerY + val.y, centerZ + val.z);
+    }
+
+    public boolean intersects(BoatBoundingBox other) {
+        if (!(min.x < other.max.x && max.x > other.min.x && min.y < other.max.y && max.y > other.min.y && min.z < other.max.z && max.z > other.min.z)) {
+            return false;
+        }
+
+        Vec3d[] myCorners = horizontalCorners();
+        Vec3d[] otherCorners = other.horizontalCorners();
+        Vec3d[] axes = new Vec3d[]{
+                fromWrongYaw(1, yaw),
+                fromWrongYaw(1, yaw + 90),
+                fromWrongYaw(1, other.yaw),
+                fromWrongYaw(1, other.yaw + 90)
+        };
+
+        for (Vec3d axis : axes) {
+            Projection mine = project(myCorners, axis);
+            Projection theirs = project(otherCorners, axis);
+            if (mine.max <= theirs.min || theirs.max <= mine.min) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     @Override
@@ -230,6 +255,36 @@ public class BoatBoundingBox implements IBoundingBox {
         return new IntersectResult(true, max.y);
     }
 
+    private Vec3d[] horizontalCorners() {
+        return new Vec3d[]{
+                worldPoint(front, width / 2.0),
+                worldPoint(front, -width / 2.0),
+                worldPoint(rear, width / 2.0),
+                worldPoint(rear, -width / 2.0)
+        };
+    }
+
+    private Vec3d worldPoint(double localForward, double localRight) {
+        Vec3d forward = fromWrongYaw(localForward, yaw);
+        Vec3d right = fromWrongYaw(localRight, yaw + 90);
+        return new Vec3d(centerX + forward.x + right.x, centerY, centerZ + forward.z + right.z);
+    }
+
+    private static Projection project(Vec3d[] corners, Vec3d axis) {
+        double min = dotHorizontal(corners[0], axis);
+        double max = min;
+        for (int i = 1; i < corners.length; i++) {
+            double projection = dotHorizontal(corners[i], axis);
+            min = Math.min(min, projection);
+            max = Math.max(max, projection);
+        }
+        return new Projection(min, max);
+    }
+
+    private static double dotHorizontal(Vec3d a, Vec3d b) {
+        return a.x * b.x + a.z * b.z;
+    }
+
     private static Vec3d fromWrongYaw(double distance, float yaw) {
         return new Vec3d(-Math.sin(Math.toRadians(yaw)) * distance, 0, Math.cos(Math.toRadians(yaw)) * distance);
     }
@@ -245,6 +300,16 @@ public class BoatBoundingBox implements IBoundingBox {
         private IntersectResult(boolean intersects, double height) {
             this.intersects = intersects;
             this.height = height;
+        }
+    }
+
+    private static class Projection {
+        private final double min;
+        private final double max;
+
+        private Projection(double min, double max) {
+            this.min = min;
+            this.max = max;
         }
     }
 }
