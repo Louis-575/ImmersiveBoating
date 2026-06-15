@@ -1,0 +1,28 @@
+{
+  "name": "Benchy Boat",
+  "model": "immersiveboating:models/boats/benchy/benchy.obj",
+  "model_scale": 1.0,
+  "length_m": 4.7,
+  "width_m": 2.5,
+  "height_m": 3.8,
+  "draft_m": 0.4,
+  "weight_kg": 4000,
+  "horsepower": 50,
+  "fuel_capacity_l": 180,
+  "max_speed_kph": 40,
+  "power_type": "diesel",
+  "passenger_seats": 2,
+  "cargo_slots": 27,
+  "cargo_capacity_kg": 6000,
+  "driver_seat": {
+    "x": -0.12,
+    "y": 0.3,
+    "z": 0.0
+  },
+  "rudder_position": {
+    "x": 1.9,
+    "y": 0.25,
+    "z": 0.0
+  },
+  "rudder_area_m2": 0.3
+}

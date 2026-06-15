@@ -1,6 +1,7 @@
 package cam72cam.immersiveboating;
 
 import cam72cam.immersiveboating.client.BoatInputHandler;
+import cam72cam.immersiveboating.block.BoatBlocks;
 import cam72cam.immersiveboating.entity.Boat;
 import cam72cam.immersiveboating.item.BoatItems;
 import cam72cam.immersiveboating.net.BoatControlPacket;
@@ -47,6 +48,7 @@ public class ImmersiveBoating extends ModCore.Mod {
                 EntityRegistry.register(this, Boat::new, ENTITY_SYNC_DISTANCE);
                 Packet.register(BoatMotionPacket::new, PacketDirection.ServerToClient);
                 Packet.register(BoatControlPacket::new, PacketDirection.ClientToServer);
+                BoatBlocks.register();
                 BoatItems.register();
                 break;
             case INITIALIZE:

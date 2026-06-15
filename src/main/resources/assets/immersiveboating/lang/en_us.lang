@@ -1,2 +1,4 @@
 item.immersiveboating:boat.name=Boat
+item.immersiveboating:mooring_rope.name=Mooring Rope
+tile.immersiveboating:mooring_post.name=Mooring Post
 itemGroup.immersiveboating=Immersive Boating

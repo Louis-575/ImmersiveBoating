@@ -32,7 +32,7 @@ public class BoatDefinition {
         this.name = getString(json, "name", id);
         this.model = new Identifier(getString(json, "model", ImmersiveBoating.MODID + ":models/boats/wooden_boat/wooden_boat.obj"));
         this.modelScale = getDouble(json, "model_scale", 1);
-        this.modelUpAxis = getString(json, "model_up_axis", "z");
+        this.modelUpAxis = getString(json, "model_up_axis", "y");
         this.lengthMeters = getDouble(json, "length_m", 14.3);
         this.widthMeters = getDouble(json, "width_m", 2.08);
         this.heightMeters = getDouble(json, "height_m", 1.5);

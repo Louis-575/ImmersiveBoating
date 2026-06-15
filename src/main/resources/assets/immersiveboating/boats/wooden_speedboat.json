@@ -2,7 +2,6 @@
   "name": "Wooden Speedboat",
   "model": "immersiveboating:models/boats/wooden_speedboat/wooden_speedboat.obj",
   "model_scale": 1.0,
-  "model_up_axis": "y",
   "length_m": 4.0,
   "width_m": 1.4,
   "height_m": 0.7,

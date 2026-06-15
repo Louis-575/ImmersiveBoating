@@ -1,7 +1,9 @@
 package cam72cam.immersiveboating.entity;
 
+import cam72cam.immersiveboating.block.BoatBlocks;
 import cam72cam.immersiveboating.item.BoatItems;
 import cam72cam.immersiveboating.item.ItemBoat;
+import cam72cam.immersiveboating.item.ItemMooringRope;
 import cam72cam.immersiveboating.net.BoatMotionPacket;
 import cam72cam.immersiveboating.registry.BoatDefinition;
 import cam72cam.immersiveboating.registry.BoatDefinitionManager;
@@ -20,9 +22,11 @@ import cam72cam.mod.entity.sync.TagSync;
 import cam72cam.mod.item.ClickResult;
 import cam72cam.mod.item.ItemStack;
 import cam72cam.mod.math.Vec3d;
+import cam72cam.mod.math.Vec3i;
 import cam72cam.mod.serialization.TagField;
 
 import java.util.List;
+import java.util.UUID;
 
 public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable, IClickable, IRidable, ICollision, IKillable {
     @TagField("definition")
@@ -56,6 +60,18 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
     @TagField("velocityZ")
     @TagSync
     private double boatVelocityZ;
+
+    @TagField("mooringBoat")
+    @TagSync
+    private UUID mooringBoatId;
+
+    @TagField("mooringPost")
+    @TagSync
+    private Vec3i mooringPostPos;
+
+    @TagField("mooringLength")
+    @TagSync
+    private double mooringLength;
 
     private double throttleInput;
     private double rudderInput;
@@ -105,6 +121,7 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
         updateDriverControls();
 
         velocity = applyBoatForces(definition, velocity, hasWater);
+        velocity = applyMooringForces(definition, velocity);
 
         if (hasWater && !Double.isNaN(lastWaterSurface)) {
             double targetY = lastWaterSurface - definition.draftMeters();
@@ -156,6 +173,43 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
         Vec3d velocity = getBoatVelocity();
         double horizontalSpeed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
         return horizontalSpeed * 20.0 * 3.6;
+    }
+
+    public Vec3d getMooringTargetPosition() {
+        if (mooringPostPos != null) {
+            return new Vec3d(mooringPostPos.x + 0.5, mooringPostPos.y + 0.75, mooringPostPos.z + 0.5);
+        }
+        Boat boat = getMooredBoat();
+        return boat == null ? null : boat.getPosition().add(0, 0.25, 0);
+    }
+
+    public void tieToPost(Vec3i pos) {
+        mooringBoatId = null;
+        mooringPostPos = pos;
+        mooringLength = Math.max(1.5, getPosition().distanceTo(new Vec3d(pos.x + 0.5, pos.y + 0.75, pos.z + 0.5)));
+    }
+
+    public void tieToBoat(Boat boat) {
+        if (boat == null || boat.getUUID().equals(getUUID())) {
+            return;
+        }
+        mooringBoatId = boat.getUUID();
+        mooringPostPos = null;
+        mooringLength = Math.max(1.5, getPosition().distanceTo(boat.getPosition()));
+    }
+
+    public void clearMooringLink() {
+        Boat boat = getMooredBoat();
+        clearMooring();
+        if (boat != null && getUUID().equals(boat.mooringBoatId)) {
+            boat.clearMooring();
+        }
+    }
+
+    private void clearMooring() {
+        mooringBoatId = null;
+        mooringPostPos = null;
+        mooringLength = 0;
     }
 
     public void setDriverInput(Player player, double throttleInput, double rudderInput) {
@@ -216,6 +270,64 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
         Vec3d horizontal = forward.scale(forwardSpeed).add(right.scale(lateralSpeed));
         yawVelocityDegreesPerTick *= clamp(0.96 - lateralDrag * 0.25, 0.82, 0.94);
         return new Vec3d(horizontal.x, velocity.y, horizontal.z);
+    }
+
+    private Vec3d applyMooringForces(BoatDefinition definition, Vec3d velocity) {
+        setBoatVelocity(velocity);
+        if (mooringPostPos != null) {
+            if (!getWorld().isBlock(mooringPostPos, BoatBlocks.MOORING_POST)) {
+                clearMooring();
+                return velocity;
+            }
+            return applyPostMooringForce(velocity, new Vec3d(mooringPostPos.x + 0.5, mooringPostPos.y + 0.75, mooringPostPos.z + 0.5));
+        }
+
+        Boat other = getMooredBoat();
+        if (other == null || getUUID().compareTo(other.getUUID()) > 0) {
+            return velocity;
+        }
+
+        applyBoatMooringForce(definition, other);
+        return getBoatVelocity();
+    }
+
+    private Vec3d applyPostMooringForce(Vec3d velocity, Vec3d anchor) {
+        Vec3d delta = anchor.subtract(getPosition().add(0, 0.25, 0));
+        double distance = delta.length();
+        double stretch = distance - Math.max(1.5, mooringLength);
+        if (stretch <= 0 || distance <= 0.001) {
+            return velocity;
+        }
+
+        Vec3d direction = delta.scale(1.0 / distance);
+        double speedAway = Math.max(0, -dotHorizontal(velocity, direction));
+        double pull = clamp(stretch * 0.018 + speedAway * 0.45, 0, 0.035);
+        return velocity.add(direction.scale(pull));
+    }
+
+    private void applyBoatMooringForce(BoatDefinition definition, Boat other) {
+        BoatDefinition otherDefinition = other.getDefinition();
+        if (otherDefinition == null) {
+            return;
+        }
+
+        double length = Math.max(1.5, mooringLength);
+        if (other.mooringBoatId != null && getUUID().equals(other.mooringBoatId)) {
+            length = Math.max(length, other.mooringLength);
+        }
+
+        Vec3d delta = other.getPosition().subtract(getPosition());
+        double distance = delta.length();
+        double stretch = distance - length;
+        if (stretch <= 0 || distance <= 0.001) {
+            return;
+        }
+
+        Vec3d direction = delta.scale(1.0 / distance);
+        Vec3d relativeVelocity = other.getBoatVelocity().subtract(getBoatVelocity());
+        double separatingSpeed = Math.max(0, dotHorizontal(relativeVelocity, direction));
+        double correction = clamp(stretch * 0.018 + separatingSpeed * 0.35, 0, 0.030);
+        applyWeightedImpulse(other, direction, correction, definition.weightKg(), otherDefinition.weightKg());
     }
 
     private void applyRudderTorque(BoatDefinition definition, double forwardSpeed) {
@@ -334,6 +446,10 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
 
     @Override
     public ClickResult onClick(Player player, Player.Hand hand) {
+        if (ItemMooringRope.onClickBoat(this, player, hand)) {
+            return ClickResult.ACCEPTED;
+        }
+
         if (player.isCrouching()) {
             return ClickResult.PASS;
         }
@@ -402,6 +518,7 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
                 next = candidate;
                 collisionScore = candidateScore;
             } else {
+                adjusted = applyBoatCollisionImpulse(definition, candidate, adjusted);
                 adjusted = new Vec3d(0, adjusted.y, adjusted.z);
             }
         }
@@ -413,6 +530,7 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
                 next = candidate;
                 collisionScore = candidateScore;
             } else {
+                adjusted = applyBoatCollisionImpulse(definition, candidate, adjusted);
                 adjusted = new Vec3d(adjusted.x, 0, adjusted.z);
             }
         }
@@ -424,6 +542,7 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
                 next = candidate;
                 collisionScore = candidateScore;
             } else {
+                adjusted = applyBoatCollisionImpulse(definition, candidate, adjusted);
                 adjusted = new Vec3d(adjusted.x, adjusted.y, 0);
             }
         }
@@ -463,6 +582,14 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
                 && collision.intersects(collisionAt(otherDefinition, boat.getPosition(), boat.getRotationYaw()));
     }
 
+    private List<Boat> collidingBoatsAt(BoatDefinition definition, Vec3d position) {
+        BoatBoundingBox collision = collisionAt(definition, position, getRotationYaw());
+        return getWorld().getEntities((Boat boat) ->
+                        collidesWithBoat(collision, boat),
+                Boat.class
+        );
+    }
+
     private static boolean canUseCollisionCandidate(int currentScore, int candidateScore) {
         return candidateScore == 0 || currentScore > 0 && candidateScore <= currentScore;
     }
@@ -486,6 +613,59 @@ public class Boat extends cam72cam.mod.entity.CustomEntity implements ITickable,
                 hullHeight,
                 yaw
         ).offset(position.add(0, -0.04, 0));
+    }
+
+    private Vec3d applyBoatCollisionImpulse(BoatDefinition definition, Vec3d candidatePosition, Vec3d velocity) {
+        Vec3d adjusted = velocity;
+        for (Boat other : collidingBoatsAt(definition, candidatePosition)) {
+            BoatDefinition otherDefinition = other.getDefinition();
+            if (otherDefinition == null) {
+                continue;
+            }
+
+            Vec3d delta = other.getPosition().subtract(candidatePosition);
+            double distance = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
+            Vec3d normal = distance > 0.001
+                    ? new Vec3d(delta.x / distance, 0, delta.z / distance)
+                    : forwardVector(getRotationYaw());
+            Vec3d relativeVelocity = adjusted.subtract(other.getBoatVelocity());
+            double closingSpeed = dotHorizontal(relativeVelocity, normal);
+            if (closingSpeed <= 0) {
+                continue;
+            }
+
+            double myInverseMass = 1.0 / Math.max(100.0, definition.weightKg());
+            double otherInverseMass = 1.0 / Math.max(100.0, otherDefinition.weightKg());
+            double impulse = closingSpeed * 0.65 / (myInverseMass + otherInverseMass);
+            Vec3d myDelta = normal.scale(-impulse * myInverseMass);
+            Vec3d otherDelta = normal.scale(impulse * otherInverseMass);
+
+            adjusted = adjusted.add(myDelta);
+            other.setBoatVelocity(other.getBoatVelocity().add(otherDelta));
+
+            double sideHit = dotHorizontal(normal, rightVector(getRotationYaw()));
+            yawVelocityDegreesPerTick += sideHit * closingSpeed * 7.5;
+            other.yawVelocityDegreesPerTick -= dotHorizontal(normal, rightVector(other.getRotationYaw())) * closingSpeed * 7.5;
+        }
+        return adjusted;
+    }
+
+    private Boat getMooredBoat() {
+        return mooringBoatId == null ? null : getWorld().getEntity(mooringBoatId, Boat.class);
+    }
+
+    private void applyWeightedImpulse(Boat other, Vec3d direction, double correction, double myWeight, double otherWeight) {
+        double myInverseMass = 1.0 / Math.max(100.0, myWeight);
+        double otherInverseMass = 1.0 / Math.max(100.0, otherWeight);
+        double inverseTotal = myInverseMass + otherInverseMass;
+        if (inverseTotal <= 0) {
+            return;
+        }
+
+        Vec3d myDelta = direction.scale(correction * myInverseMass / inverseTotal);
+        Vec3d otherDelta = direction.scale(-correction * otherInverseMass / inverseTotal);
+        setBoatVelocity(getBoatVelocity().add(myDelta));
+        other.setBoatVelocity(other.getBoatVelocity().add(otherDelta));
     }
 
     @Override

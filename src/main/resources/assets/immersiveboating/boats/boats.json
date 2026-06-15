@@ -2,6 +2,7 @@
   "boats": [
     "wooden_boat",
     "wooden_speedboat",
-    "long_wooden_boat"
+    "long_wooden_boat",
+    "benchy"
   ]
 }

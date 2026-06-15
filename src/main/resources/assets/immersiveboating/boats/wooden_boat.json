@@ -2,7 +2,6 @@
   "name": "Wooden Boat",
   "model": "immersiveboating:models/boats/wooden_boat/wooden_boat.obj",
   "model_scale": 1.0,
-  "model_up_axis": "y",
   "length_m": 4.0,
   "width_m": 2.0,
   "height_m": 0.8,
